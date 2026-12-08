@@ -460,6 +460,18 @@ class Verbs(unittest.TestCase):
         self.assertEqual(j["code"], "sudo_password")
         self.assertLessEqual(len(j["error"]), 160)
 
+    def test_cli_gets_english_messages(self):
+        # classify_failure recognises sudo's refusal by its English text, so the
+        # CLI must not inherit a localized LC_MESSAGES: under ru_RU sudo says
+        # "требуется указать пароль", the helper answered "unknown" instead of
+        # "sudo_password", and Service.qml never opened the password terminal.
+        with tempfile.TemporaryDirectory() as d:
+            envout = Path(d, "env")
+            rc, _, _ = run_verb("snapshot", env_extra={"FAKE_ENV": str(envout)})
+            lines = envout.read_text().splitlines()
+        self.assertEqual(rc, 0)
+        self.assertIn("LC_MESSAGES=C", lines)
+
     def test_connect_logged_out(self):
         rc, out, _ = run_verb("connect", "Sydney", mode="login")
         self.assertEqual(self.check_json(out)["code"], "logged_out")
