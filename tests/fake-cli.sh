@@ -3,6 +3,8 @@
 #   FAKE_MODE=connected|disconnected|connecting|login|sudo|hang|slow|linger|excl2|selective|noheader|socks|newversion|updatefail|notty
 # Every invocation is appended to $FAKE_LOG when set, so tests can assert argv.
 # $FAKE_FDS, when set, receives where this process's stdout and stderr point.
+# $FAKE_ENV, when set, receives this process's environment, so tests can assert
+# what the helper hands the CLI (e.g. the forced LC_MESSAGES).
 fixtures="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/fixtures"
 mode="${FAKE_MODE:-connected}"
 [[ $mode == socksconnected ]] && { if [[ ${1:-} == status ]]; then cat "$(dirname "$0")/fixtures/status_connected_socks.txt"; exit 0; fi; mode=connected; }
@@ -11,6 +13,7 @@ if [[ -n ${FAKE_FDS:-} ]]; then
   fd1=$(readlink /proc/$$/fd/1); fd2=$(readlink /proc/$$/fd/2)
   printf '%s\n%s\n' "$fd1" "$fd2" > "$FAKE_FDS"
 fi
+[[ -n ${FAKE_ENV:-} ]] && env > "$FAKE_ENV"
 if [[ $mode == hang ]]; then exec sleep 30; fi
 # linger: a long call. Writes $$ to $FAKE_PIDFILE, sleeps $FAKE_SLEEP (default
 # 30) where SIGTERM ends it (FAKE_IGNORE_TERM=1: ignored), then writes a long

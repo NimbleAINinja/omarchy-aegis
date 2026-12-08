@@ -712,7 +712,13 @@ def _spawn_cli(argv, name, out, err, lock, started, stdin_data=None):
                     stdin = _stdin_pipe(stdin_data)
                 started.append(subprocess.Popen(
                     argv, stdin=subprocess.DEVNULL if stdin is None else stdin, stdout=out, stderr=err,
-                    env=dict(os.environ, TERM="dumb"),
+                    # LC_MESSAGES=C keeps sudo's diagnostics in English whatever
+                    # the desktop language: classify_failure recognises the
+                    # English "a password is required" and turns it into
+                    # sudo_password, which is what opens the password terminal.
+                    # Under a localized sudo the same failure came back as
+                    # "unknown" and the connect silently went nowhere.
+                    env=dict(os.environ, TERM="dumb", LC_MESSAGES="C"),
                     pass_fds=(lock,) if lock is not None else (),
                     preexec_fn=_take_lock_in_child(lock) if lock is not None else None))
                 return
